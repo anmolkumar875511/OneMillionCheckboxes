@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>One Million CheckBox</title>
+</head>
+<body>
+    <div id="container"></div>
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const container = document.getElementById('container');
+        const socket = io();
+
+        socket.on('server:checkbox', (arr) => {
+            container.replaceChildren();
+            arr.forEach((checked, index) => {
+                const input = document.createElement('input');
+                input.type = 'checkbox';
+                input.id = `checkbox-${index}`;
+                input.checked = checked;
+
+                input.addEventListener('change', (event) => {
+                    const state = event.target.checked;
+                    console.log(index, state);
+                    socket.emit('client:checkbox:change', {index, state});
+                });
+
+                container.appendChild(input);
+            })
+        });
+
+        socket.on('server:checkbox:change', ({index, state}) => {
+            const checkbox = document.getElementById(`checkbox-${index}`);
+            checkbox.checked = state;
+        });
+    </script>
+</body>
+</html>
