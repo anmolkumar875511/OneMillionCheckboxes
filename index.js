@@ -9,7 +9,8 @@ import { redis, publisher, subscriber } from './redisConnection.js'
 async function main() {
     const PORT = 5000;
     const CHECKBOX_COUNT = 100;
-    const CHECKBOX_CAHNNEL = 'checkbox:change';
+    const CHECKBOX_STATE_KEY = 'checkbox-state';
+    const CHECKBOX_CHANNEL = 'checkbox:change';
     const defaultState = JSON.stringify(new Array(CHECKBOX_COUNT).fill(false));
 
     const app = express();
@@ -18,9 +19,9 @@ async function main() {
     const io = new Server();
     io.attach(server);
 
-    await redis.set(CHECKBOX_CAHNNEL, defaultState, 'NX');
+    await redis.set(CHECKBOX_STATE_KEY, defaultState, 'NX');
     subscriber.on('message', (channel, message) => {
-        if(channel !== CHECKBOX_CAHNNEL) {
+        if(channel !== CHECKBOX_CHANNEL) {
             return;
         }
 
@@ -28,25 +29,25 @@ async function main() {
         io.emit('server:checkbox:change', change);
     });
 
-    await subscriber.subscribe(CHECKBOX_CAHNNEL);
+    await subscriber.subscribe(CHECKBOX_CHANNEL);
 
     io.on('connection', async (socket) => {
         console.log('Socket attached...', {id: socket.id});
 
-        const savedState = await redis.get(CHECKBOX_CAHNNEL);
+        const savedState = await redis.get(CHECKBOX_STATE_KEY);
         socket.emit('server:checkbox', JSON.parse(savedState ?? defaultState));
 
         socket.on('client:checkbox:change', async (data) => {
             const {index, state} = data ?? {};
-            if(!Number.isInteger(index) || index < 0 || index >= CHECKBOX_COUNT || typeof state !== 'boolen') {
+            if(!Number.isInteger(index) || index < 0 || index >= CHECKBOX_COUNT || typeof state !== 'boolean') {
                 return;
             }
 
-            const currentState = JSON.parse((await redis.get(CHECKBOX_CAHNNEL)) ?? defaultState);
+            const currentState = JSON.parse((await redis.get(CHECKBOX_STATE_KEY)) ?? defaultState);
             currentState[index] = state;
-            
-            await redis.set(CHECKBOX_CAHNNEL, JSON.stringify(currentState));
-            publisher.publish(CHECKBOX_CAHNNEL, JSON.stringify({index, state}));
+
+            await redis.set(CHECKBOX_STATE_KEY, JSON.stringify(currentState));
+            await publisher.publish(CHECKBOX_CHANNEL, JSON.stringify({index, state}));
         });
     });
 
