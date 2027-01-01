@@ -9,9 +9,12 @@ import { redis, publisher, subscriber } from './redisConnection.js'
 async function main() {
     const PORT = 5000;
     const CHECKBOX_COUNT = 100;
+    const RATE_LIMIT_INTERVAL = 1000;
     const CHECKBOX_STATE_KEY = 'checkbox-state';
+    const RATE_LIMIT_KEY = 'rate-limit';
     const CHECKBOX_CHANNEL = 'checkbox:change';
     const defaultState = JSON.stringify(new Array(CHECKBOX_COUNT).fill(false));
+    const rateLimitMap = new Map();
 
     const app = express();
     const server = createServer(app);
@@ -33,11 +36,23 @@ async function main() {
 
     io.on('connection', async (socket) => {
         console.log('Socket attached...', {id: socket.id});
+        rateLimitMap.set(socket.id, Date.now());
+        await redis.set(RATE_LIMIT_KEY, JSON.stringify(rateLimitMap), 'NX');
 
         const savedState = await redis.get(CHECKBOX_STATE_KEY);
         socket.emit('server:checkbox', JSON.parse(savedState ?? defaultState));
 
         socket.on('client:checkbox:change', async (data) => {
+            const lastRequestTime = JSON.parse((await redis.get(RATE_LIMIT_KEY)) ?? '{}')[socket.id] ?? 0;
+            const currentTime = Date.now();
+            if(currentTime - lastRequestTime < RATE_LIMIT_INTERVAL) {
+                socket.emit('server:error', {message: 'Rate limit exceeded. Please wait before sending another request.', data});
+                return;
+            }
+
+            rateLimitMap.set(socket.id, currentTime);
+            await redis.set(RATE_LIMIT_KEY, JSON.stringify(Object.fromEntries(rateLimitMap)));
+
             const {index, state} = data ?? {};
             if(!Number.isInteger(index) || index < 0 || index >= CHECKBOX_COUNT || typeof state !== 'boolean') {
                 return;

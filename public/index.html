@@ -12,6 +12,14 @@
         const container = document.getElementById('container');
         const socket = io();
 
+        socket.on('server:error', ({message, data}) => {
+            console.log('Error from server:', message);
+            const checkbox = document.getElementById(`checkbox-${data.index}`);
+            if(checkbox) {
+                checkbox.checked = !data.state;
+            }
+        });
+
         socket.on('server:checkbox', (arr) => {
             container.replaceChildren();
             arr.forEach((checked, index) => {
