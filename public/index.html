@@ -3,44 +3,446 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>One Million CheckBox</title>
+    <meta name="theme-color" content="#f3f0e7">
+    <title>Shared Checkbox Board</title>
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: Arial, Helvetica, sans-serif;
+            color: #111;
+            background: #f3f0e7;
+            font-synthesis: none;
+            text-rendering: optimizeLegibility;
+            --ink: #111;
+            --muted: #454545;
+            --line: #111;
+            --accent: #d7ff32;
+            --accent-dark: #111;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            min-width: 320px;
+            min-height: 100vh;
+            margin: 0;
+            padding: 44px 20px 64px;
+            background-color: #f3f0e7;
+            background-image: linear-gradient(rgba(17, 17, 17, .045) 1px, transparent 1px), linear-gradient(90deg, rgba(17, 17, 17, .045) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+
+        main {
+            width: min(100%, 920px);
+            margin: 0 auto;
+            animation: page-arrive 650ms cubic-bezier(.2, .75, .25, 1) both;
+        }
+
+        .eyebrow {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            margin: 0 0 17px;
+            color: #111;
+            font-size: .73rem;
+            font-weight: 900;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+        }
+
+        .eyebrow-mark {
+            display: grid;
+            width: 27px;
+            height: 27px;
+            place-items: center;
+            border: 2px solid #111;
+            border-radius: 0;
+            background: var(--accent);
+            color: #111;
+            font-size: .9rem;
+            font-weight: 900;
+            letter-spacing: 0;
+        }
+
+        .intro-row {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 24px;
+            margin-bottom: 27px;
+        }
+
+        h1 {
+            margin: 0;
+            color: var(--ink);
+            font-family: Impact, "Arial Black", Arial, sans-serif;
+            font-size: clamp(2.15rem, 6vw, 4.1rem);
+            font-weight: 900;
+            letter-spacing: -.035em;
+            line-height: .94;
+            text-transform: uppercase;
+        }
+
+        .subtitle {
+            max-width: 520px;
+            margin: 12px 0 0;
+            color: var(--muted);
+            font-size: 1rem;
+            font-weight: 600;
+            line-height: 1.6;
+        }
+
+        .connection-pill {
+            display: inline-flex;
+            flex: 0 0 auto;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 12px;
+            border: 2px solid #111;
+            border-radius: 0;
+            background: #fff;
+            color: #111;
+            font-size: .77rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            box-shadow: 3px 3px 0 #111;
+        }
+
+        .connection-dot {
+            width: 7px;
+            height: 7px;
+            border: 1px solid #111;
+            border-radius: 0;
+            background: #5ccf46;
+        }
+
+        .connection-pill.offline {
+            background: #ff6b5e;
+        }
+
+        .connection-pill.offline .connection-dot {
+            background: #111;
+        }
+
+        .board-card {
+            overflow: hidden;
+            border: 3px solid #111;
+            border-radius: 0;
+            background: #fff;
+            box-shadow: 8px 8px 0 #111;
+        }
+
+        .board-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            padding: 19px 23px 17px;
+            border-bottom: 3px solid #111;
+            background: var(--accent);
+        }
+
+        .board-label {
+            margin: 0;
+            color: var(--ink);
+            font-size: .94rem;
+            font-weight: 900;
+            text-transform: uppercase;
+        }
+
+        .board-hint {
+            margin: 5px 0 0;
+            color: #353535;
+            font-size: .78rem;
+            font-weight: 600;
+        }
+
+        .count {
+            padding: 7px 9px;
+            border: 2px solid #111;
+            background: #111;
+            color: var(--accent);
+            font-size: .84rem;
+            font-variant-numeric: tabular-nums;
+            font-weight: 900;
+            white-space: nowrap;
+            text-transform: uppercase;
+        }
+
+        .progress-track {
+            height: 15px;
+            margin: 17px 23px 0;
+            overflow: hidden;
+            border: 2px solid #111;
+            border-radius: 0;
+            background: #fff;
+        }
+
+        .progress-bar {
+            width: 0;
+            height: 100%;
+            background: var(--accent);
+            transition: width 180ms steps(6, end);
+        }
+
+        .checkbox-grid {
+            display: grid;
+            grid-template-columns: repeat(25, minmax(0, 1fr));
+            gap: clamp(3px, .65vw, 6px);
+            padding: 22px 20px 24px;
+        }
+
+        .checkbox-grid input {
+            display: grid;
+            width: 100%;
+            aspect-ratio: 1;
+            margin: 0;
+            place-items: center;
+            appearance: none;
+            border: 2px solid #111;
+            border-radius: 0;
+            background: #fff;
+            box-shadow: none;
+            cursor: pointer;
+            transition: transform 100ms steps(2, end), background 100ms linear, box-shadow 100ms linear;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .checkbox-grid input::after {
+            width: 5px;
+            height: 9px;
+            border: solid #111;
+            border-width: 0 2px 2px 0;
+            content: "";
+            opacity: 0;
+            transform: translateY(-1px) rotate(45deg) scale(.65);
+            transition: opacity 100ms linear, transform 100ms steps(2, end);
+        }
+
+        .checkbox-grid input:hover {
+            background: #ff8cde;
+            box-shadow: 3px 3px 0 #111;
+            transform: translate(-2px, -2px);
+        }
+
+        .checkbox-grid input:active { transform: translate(1px, 1px); box-shadow: none; }
+
+        .checkbox-grid input:checked {
+            border-color: #111;
+            background: var(--accent);
+            box-shadow: 3px 3px 0 #111;
+        }
+
+        .checkbox-grid input:checked::after {
+            opacity: 1;
+            transform: translateY(-1px) rotate(45deg) scale(1);
+        }
+
+        .checkbox-grid input:focus-visible {
+            outline: 3px dashed #111;
+            outline-offset: 3px;
+        }
+
+        .checkbox-grid input:disabled { cursor: wait; }
+
+        .footer-note {
+            margin: 17px 0 0;
+            color: #111;
+            font-size: .78rem;
+            font-weight: 900;
+            letter-spacing: .08em;
+            text-align: center;
+            text-transform: uppercase;
+        }
+
+        .notice {
+            position: fixed;
+            z-index: 5;
+            right: 22px;
+            bottom: 22px;
+            display: flex;
+            width: min(390px, calc(100vw - 32px));
+            align-items: flex-start;
+            gap: 12px;
+            padding: 15px 17px;
+            border: 3px solid #111;
+            border-radius: 0;
+            background: #ff8cde;
+            box-shadow: 6px 6px 0 #111;
+            color: #111;
+            animation: notice-in 160ms steps(3, end) both;
+        }
+
+        .notice[hidden] { display: none; }
+
+        .notice-icon {
+            display: grid;
+            width: 27px;
+            height: 27px;
+            flex: 0 0 auto;
+            place-items: center;
+            border: 2px solid #111;
+            border-radius: 0;
+            background: var(--accent);
+            color: #111;
+            font-size: .9rem;
+            font-weight: 800;
+        }
+
+        .notice-title { margin: 0 0 3px; font-size: .83rem; font-weight: 900; text-transform: uppercase; }
+        .notice-copy { margin: 0; color: #242024; font-size: .78rem; font-weight: 650; line-height: 1.45; }
+
+        @keyframes page-arrive {
+            from { opacity: 0; transform: translateY(13px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes notice-in {
+            from { opacity: 0; transform: translateY(10px) scale(.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        @media (max-width: 620px) {
+            body { padding: 30px 15px 50px; }
+            .intro-row { align-items: flex-start; flex-direction: column; gap: 15px; }
+            .board-top { padding: 16px 14px 14px; }
+            .progress-track { margin: 14px 14px 0; }
+            .checkbox-grid { grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 4px; padding: 18px 12px 20px; }
+        }
+
+        @media (min-width: 621px) and (max-width: 900px) {
+            .checkbox-grid { grid-template-columns: repeat(20, minmax(0, 1fr)); }
+        }
+
+        @media (max-width: 390px) {
+            .checkbox-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+        }
+    </style>
 </head>
 <body>
-    <div id="container"></div>
+    <main>
+        <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true">✓</span> A little corner of the internet</p>
+        <div class="intro-row">
+            <div>
+                <h1>Shared Checkbox Board</h1>
+                <p class="subtitle">Every square is shared. Tap one to change it for everyone watching.</p>
+            </div>
+            <div id="connection" class="connection-pill" role="status">
+                <span class="connection-dot" aria-hidden="true"></span>
+                <span id="connection-text">Connecting</span>
+            </div>
+        </div>
+
+        <section class="board-card" aria-label="Shared checkbox board">
+            <div class="board-top">
+                <div>
+                    <p class="board-label">The community board</p>
+                    <p class="board-hint">Changes sync live across connected browsers</p>
+                </div>
+                <div id="count" class="count" aria-live="polite">0 / 100 checked</div>
+            </div>
+            <div class="progress-track" aria-hidden="true"><div id="progress" class="progress-bar"></div></div>
+            <div id="container" class="checkbox-grid" role="group" aria-label="100 shared checkboxes"></div>
+        </section>
+        <p class="footer-note">A small click, shared with the whole room.</p>
+    </main>
+
+    <div id="notice" class="notice" role="alert" aria-live="assertive" hidden>
+        <span class="notice-icon" aria-hidden="true">!</span>
+        <div>
+            <p id="notice-title" class="notice-title">Slow down a moment</p>
+            <p id="notice-copy" class="notice-copy">That change was rate limited. Please try again shortly.</p>
+        </div>
+    </div>
+
     <script src="/socket.io/socket.io.js"></script>
     <script>
         const container = document.getElementById('container');
+        const countElement = document.getElementById('count');
+        const progressElement = document.getElementById('progress');
+        const connectionElement = document.getElementById('connection');
+        const connectionText = document.getElementById('connection-text');
+        const notice = document.getElementById('notice');
+        const noticeTitle = document.getElementById('notice-title');
+        const noticeCopy = document.getElementById('notice-copy');
         const socket = io();
+        let noticeTimeout;
 
-        socket.on('server:error', ({message, data}) => {
-            console.log('Error from server:', message);
-            const checkbox = document.getElementById(`checkbox-${data.index}`);
-            if(checkbox) {
-                checkbox.checked = !data.state;
-            }
-        });
+        function updateCount() {
+            const checkedCount = container.querySelectorAll('input:checked').length;
+            const total = container.querySelectorAll('input').length;
+            countElement.textContent = `${checkedCount} / ${total} checked`;
+            progressElement.style.width = total ? `${checkedCount / total * 100}%` : '0%';
+        }
 
-        socket.on('server:checkbox', (arr) => {
+        function showNotice(title, message) {
+            noticeTitle.textContent = title;
+            noticeCopy.textContent = message;
+            notice.hidden = false;
+            clearTimeout(noticeTimeout);
+            noticeTimeout = setTimeout(() => { notice.hidden = true; }, 5000);
+        }
+
+        function setConnected(connected) {
+            connectionElement.classList.toggle('offline', !connected);
+            connectionText.textContent = connected ? 'Live and synced' : 'Reconnecting';
+        }
+
+        function renderBoard(states) {
             container.replaceChildren();
-            arr.forEach((checked, index) => {
+            states.forEach((checked, index) => {
                 const input = document.createElement('input');
                 input.type = 'checkbox';
                 input.id = `checkbox-${index}`;
+                input.setAttribute('aria-label', `Checkbox ${index + 1}`);
                 input.checked = checked;
+                input.dataset.confirmedState = String(checked);
+                input.style.animation = `page-arrive 320ms ${Math.min(index * 7, 280)}ms both`;
 
-                input.addEventListener('change', (event) => {
-                    const state = event.target.checked;
-                    console.log(index, state);
-                    socket.emit('client:checkbox:change', {index, state});
+                input.addEventListener('change', () => {
+                    socket.emit('client:checkbox:change', { index, state: input.checked });
+                    updateCount();
                 });
 
                 container.appendChild(input);
-            })
+            });
+            updateCount();
+        }
+
+        socket.on('connect', () => setConnected(true));
+        socket.on('disconnect', () => setConnected(false));
+
+        socket.on('server:error', ({ code, message, retryAfterMs, data } = {}) => {
+            const checkbox = Number.isInteger(data?.index)
+                ? document.getElementById(`checkbox-${data.index}`)
+                : null;
+
+            if (checkbox) {
+                checkbox.checked = checkbox.dataset.confirmedState === 'true';
+            }
+            updateCount();
+
+            const rateLimited = code === 'RATE_LIMITED' || /rate limit/i.test(message || '');
+            if (rateLimited) {
+                const seconds = Math.max(1, Math.ceil((retryAfterMs ?? 1000) / 1000));
+                showNotice('You’re clicking quickly', message || `Please wait ${seconds} second${seconds === 1 ? '' : 's'} before trying again.`);
+            } else {
+                showNotice('Could not save that change', message || 'Please check your connection and try again.');
+            }
         });
 
-        socket.on('server:checkbox:change', ({index, state}) => {
+        socket.on('server:checkbox', renderBoard);
+
+        socket.on('server:checkbox:change', ({ index, state }) => {
             const checkbox = document.getElementById(`checkbox-${index}`);
+            if (!checkbox) return;
             checkbox.checked = state;
+            checkbox.dataset.confirmedState = String(state);
+            updateCount();
         });
     </script>
 </body>
