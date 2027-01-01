@@ -9,7 +9,7 @@ import { redis, publisher, subscriber } from './redisConnection.js'
 async function main() {
     const PORT = process.env.PORT || 5000;
     const CHECKBOX_COUNT = 100;
-    const RATE_LIMIT_INTERVAL = 1000;
+    const RATE_LIMIT_INTERVAL = 2500;
     const CHECKBOX_STATE_KEY = 'checkbox-state';
     const RATE_LIMIT_KEY = 'rate-limit';
     const CHECKBOX_CHANNEL = 'checkbox:change';
