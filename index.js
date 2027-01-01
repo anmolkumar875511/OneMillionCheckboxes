@@ -4,8 +4,13 @@ import { resolve } from "node:path";
 import express from 'express';
 import { Server } from 'socket.io';
 
+import { redis, publisher, subscriber } from './redisConnection.js'
+
 async function main() {
     const PORT = 5000;
+    const CHECKBOX_COUNT = 100;
+    const CHECKBOX_CAHNNEL = 'checkbox:change';
+    const defaultState = JSON.stringify(new Array(CHECKBOX_COUNT).fill(false));
 
     const app = express();
     const server = createServer(app);
@@ -13,14 +18,35 @@ async function main() {
     const io = new Server();
     io.attach(server);
 
-    const arr = new Array(100).fill(false);
+    await redis.set(CHECKBOX_CAHNNEL, defaultState, 'NX');
+    subscriber.on('message', (channel, message) => {
+        if(channel !== CHECKBOX_CAHNNEL) {
+            return;
+        }
 
-    io.on('connection', (socket) => {
+        const change = JSON.parse(message);
+        io.emit('server:checkbox:change', change);
+    });
+
+    await subscriber.subscribe(CHECKBOX_CAHNNEL);
+
+    io.on('connection', async (socket) => {
         console.log('Socket attached...', {id: socket.id});
-        socket.emit('server:checkbox', arr);
-        socket.on('client:checkbox:change', (data) => {
-            arr[data.index] = data.state;
-            io.emit('server:checkbox:change', data);
+
+        const savedState = await redis.get(CHECKBOX_CAHNNEL);
+        socket.emit('server:checkbox', JSON.parse(savedState ?? defaultState));
+
+        socket.on('client:checkbox:change', async (data) => {
+            const {index, state} = data ?? {};
+            if(!Number.isInteger(index) || index < 0 || index >= CHECKBOX_COUNT || typeof state !== 'boolen') {
+                return;
+            }
+
+            const currentState = JSON.parse((await redis.get(CHECKBOX_CAHNNEL)) ?? defaultState);
+            currentState[index] = state;
+            
+            await redis.set(CHECKBOX_CAHNNEL, JSON.stringify(currentState));
+            publisher.publish(CHECKBOX_CAHNNEL, JSON.stringify({index, state}));
         });
     });
 
