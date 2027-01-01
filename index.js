@@ -7,7 +7,7 @@ import { Server } from 'socket.io';
 import { redis, publisher, subscriber } from './redisConnection.js'
 
 async function main() {
-    const PORT = 5000;
+    const PORT = process.env.PORT || 5000;
     const CHECKBOX_COUNT = 100;
     const RATE_LIMIT_INTERVAL = 1000;
     const CHECKBOX_STATE_KEY = 'checkbox-state';
